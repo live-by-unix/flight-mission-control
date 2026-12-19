@@ -1,0 +1,16 @@
+{
+  "name": "flight-mission-control",
+  "version": "1.0.0",
+  "description": "Aviation Mission Control — live flight tracking, ADS-B telemetry, weather, and ETA estimation",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "wrangler pages dev public --port 8788",
+    "deploy": "wrangler pages deploy public",
+    "deploy:project": "wrangler pages project create flight-mission-control || true && wrangler pages deploy public --project-name flight-mission-control"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}

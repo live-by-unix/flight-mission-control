@@ -1,0 +1,65 @@
+:root {
+  --bg: #0d1117;
+  --panel: #131a24;
+  --border: #1f2937;
+  --cyan: #22d3ee;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --slate: #94a3b8;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  position: relative;
+}
+.panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(148,163,184,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+  border-radius: 4px;
+}
+.btn-primary {
+  background: #0e7490; color: #fff; border-radius: 3px;
+  padding: 4px 14px; font-weight: bold; letter-spacing: .1em;
+  transition: background .15s;
+}
+.btn-primary:hover { background: #0891b2; }
+.btn-ghost {
+  background: transparent; border: 1px solid var(--border); color: var(--slate);
+  border-radius: 3px; padding: 2px 8px; transition: all .15s;
+}
+.btn-ghost:hover { border-color: var(--cyan); color: var(--cyan); }
+.num { font-variant-numeric: tabular-nums; }
+.t-cyan { color: var(--cyan); } .t-green { color: var(--green); }
+.t-amber { color: var(--amber); } .t-red { color: var(--red); }
+.t-dim { color: var(--slate); }
+.stale { opacity: .55; }
+.wx-VFR { color: var(--green); } .wx-MVFR { color: var(--cyan); }
+.wx-IFR { color: var(--amber); } .wx-LIFR { color: var(--red); }
+.provider-badge { display:inline-block; padding:0 6px; border-radius:3px; font-size:10px; border:1px solid; }
+.pb-success { color: var(--green); border-color: var(--green); }
+.pb-partial { color: var(--cyan); border-color: var(--cyan); }
+.pb-unavailable, .pb-error { color: var(--red); border-color: var(--red); }
+.pb-rate_limited { color: var(--amber); border-color: var(--amber); }
+#map { z-index: 1; }
+.leaflet-container { background: #0a0e13; font-family: inherit; }
+.nav-btn { padding: 4px 10px; border-radius: 3px; color: var(--slate); cursor: pointer; border: 1px solid transparent; }
+.nav-btn:hover { color: var(--cyan); }
+.nav-btn.active { color: var(--cyan); border-color: #164e63; background: #0e7490/20; }
+details.glossary summary { cursor: pointer; color: var(--cyan); }
+details.glossary[open] summary { margin-bottom: 8px; }
+.wx-code { font-weight: bold; }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+@media (max-width: 640px) {
+  #map { height: 300px; }
+  .panel { padding: 8px !important; }
+}

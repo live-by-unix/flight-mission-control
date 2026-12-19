@@ -1,0 +1,10 @@
+{
+  "name": "Aviation Mission Control",
+  "short_name": "AvMission",
+  "description": "Live flight tracking and aviation mission control",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": []
+}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aviation Mission Control</title>
+<meta name="description" content="Live flight tracking, ADS-B telemetry, aviation weather, and arrival estimation.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body class="bg-[#0d1117] text-slate-200 font-mono text-sm">
+
+<!-- Top bar -->
+<header class="border-b border-slate-800 bg-[#0a0e13] sticky top-0 z-50">
+  <div class="max-w-[1600px] mx-auto px-3 py-2 flex items-center gap-3 flex-wrap">
+    <div class="flex items-center gap-2">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2"><path d="M2 12l20-8-8 20-2-8-8-4z"/></svg>
+      <span class="font-bold tracking-widest text-cyan-400">AVIATION MISSION CONTROL</span>
+      <span class="text-[10px] text-slate-500 border border-slate-700 rounded px-1">v<span id="app-version">1.0.0</span></span>
+    </div>
+    <nav id="main-nav" class="flex gap-1 flex-wrap ml-auto text-xs"></nav>
+  </div>
+</header>
+
+<main class="max-w-[1600px] mx-auto px-3 py-3 space-y-3">
+
+  <!-- Search bar -->
+  <section class="panel p-3" aria-label="Flight search">
+    <form id="flight-form" class="flex gap-2 flex-wrap items-center">
+      <label for="flight-input" class="text-slate-400">FLIGHT</label>
+      <input id="flight-input" type="text" maxlength="7" placeholder="e.g. DL452"
+        class="bg-[#0a0e13] border border-slate-700 rounded px-3 py-1.5 w-32 uppercase tracking-widest focus:border-cyan-500 focus:outline-none"
+        autocomplete="off" spellcheck="false" aria-label="Flight number">
+      <button type="submit" class="btn-primary">TRACK</button>
+      <div id="sample-flights" class="flex gap-1 flex-wrap"></div>
+      <div class="ml-auto flex items-center gap-2 text-xs">
+        <label for="poll-interval" class="text-slate-400">POLL</label>
+        <select id="poll-interval" class="bg-[#0a0e13] border border-slate-700 rounded px-2 py-1">
+          <option value="15000">15s</option>
+          <option value="60000" selected>60s</option>
+          <option value="900000">15m</option>
+          <option value="0">Off</option>
+        </select>
+        <span id="poll-countdown" class="text-slate-500 w-16 text-right"></span>
+        <button id="btn-refresh" class="btn-ghost" title="Refresh now">⟳</button>
+        <button id="btn-pause" class="btn-ghost" title="Pause/resume polling">⏸</button>
+      </div>
+    </form>
+    <div id="recent-searches" class="mt-2 flex gap-1 flex-wrap text-xs"></div>
+    <div id="last-update" class="mt-1 text-[11px] text-slate-500"></div>
+  </section>
+
+  <!-- Status / alerts strip -->
+  <section id="status-strip" class="hidden panel p-2 text-xs flex flex-wrap gap-3" aria-live="polite"></section>
+
+  <!-- Error state -->
+  <section id="error-panel" class="hidden panel p-4 border-red-900/60">
+    <div class="text-red-400 font-bold mb-1">⚠ TRACKING ERROR</div>
+    <div id="error-message" class="text-slate-300"></div>
+    <div id="error-detail" class="text-slate-500 text-xs mt-1"></div>
+  </section>
+
+  <!-- ============ MISSION CONTROL TAB ============ -->
+  <section id="tab-mission" class="tab-panel space-y-3">
+
+    <!-- ETA overview -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div class="panel p-3 border-cyan-900/40">
+        <div class="text-[10px] tracking-widest text-slate-500 mb-1">WHEELS-DOWN ETA <span class="text-amber-500/70">(ESTIMATE)</span></div>
+        <div id="eta-wheels" class="text-2xl text-cyan-300">—</div>
+        <div id="eta-wheels-sub" class="text-xs text-slate-400 mt-1"></div>
+      </div>
+      <div class="panel p-3 border-cyan-900/40">
+        <div class="text-[10px] tracking-widest text-slate-500 mb-1">GATE ARRIVAL ETA <span class="text-amber-500/70">(ESTIMATE)</span></div>
+        <div id="eta-gate" class="text-2xl text-cyan-300">—</div>
+        <div id="eta-gate-sub" class="text-xs text-slate-400 mt-1"></div>
+      </div>
+      <div class="panel p-3">
+        <div class="text-[10px] tracking-widest text-slate-500 mb-1">FLIGHT STATUS</div>
+        <div id="flight-status" class="text-xl">—</div>
+        <div id="flight-status-sub" class="text-xs text-slate-400 mt-1"></div>
+      </div>
+    </div>
+
+    <div id="eta-detail" class="panel p-3 text-xs hidden"></div>
+    <div id="alerts-panel" class="panel p-3 hidden"></div>
+
+    <!-- Route progress -->
+    <div class="panel p-3">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-[10px] tracking-widest text-slate-500">ROUTE PROGRESS</div>
+        <div id="route-phase" class="text-xs text-cyan-400"></div>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <div class="text-center">
+          <div id="dep-code" class="font-bold text-emerald-400">—</div>
+          <div id="dep-name" class="text-[10px] text-slate-500 max-w-[90px] truncate">—</div>
+        </div>
+        <div class="flex-1">
+          <div class="h-2 bg-slate-800 rounded-full overflow-hidden relative">
+            <div id="route-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-700" style="width:0%"></div>
+            <div id="route-marker" class="absolute top-[-3px] text-cyan-300 text-xs" style="left:0%">✈</div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span id="dep-dist"></span><span id="route-pct"></span><span id="arr-dist"></span>
+          </div>
+        </div>
+        <div class="text-center">
+          <div id="arr-code" class="font-bold text-emerald-400">—</div>
+          <div id="arr-name" class="text-[10px] text-slate-500 max-w-[90px] truncate">—</div>
+        </div>
+      </div>
+      <div id="ac-position" class="mt-2 text-[11px] text-slate-400"></div>
+    </div>
+
+    <!-- Map -->
+    <div class="panel p-2">
+      <div class="flex items-center justify-between px-1 pb-2 flex-wrap gap-2">
+        <div class="text-[10px] tracking-widest text-slate-500">LIVE RADAR MAP</div>
+        <div class="flex gap-2 items-center text-xs">
+          <label class="flex items-center gap-1"><input type="checkbox" id="radar-toggle" class="accent-cyan-500"> RADAR</label>
+          <input type="range" id="radar-opacity" min="10" max="100" value="60" class="w-20 accent-cyan-500" title="Radar opacity">
+          <button id="btn-fit-route" class="btn-ghost text-xs">FIT ROUTE</button>
+          <span id="radar-time" class="text-slate-500"></span>
+        </div>
+      </div>
+      <div id="map" class="w-full h-[420px] rounded bg-[#0a0e13] border border-slate-800"></div>
+    </div>
+  </section>
+
+  <!-- ============ FLIGHT TRACKING TAB ============ -->
+  <section id="tab-track" class="tab-panel hidden space-y-3">
+    <div id="track-summary" class="panel p-3 text-xs grid grid-cols-2 md:grid-cols-4 gap-2"></div>
+    <div class="panel p-3">
+      <div class="text-[10px] tracking-widest text-slate-500 mb-2">SCHEDULE & GATES</div>
+      <div id="schedule-grid" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"></div>
+    </div>
+    <div class="panel p-3">
+      <div class="text-[10px] tracking-widest text-slate-500 mb-2">OPERATIONAL ALERTS (FAA NAS STATUS)</div>
+      <div id="faa-alerts" class="text-xs space-y-1"></div>
+    </div>
+  </section>
+
+  <!-- ============ WEATHER TAB ============ -->
+  <section id="tab-weather" class="tab-panel hidden space-y-3">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="panel p-3" id="wx-dep"></div>
+      <div class="panel p-3" id="wx-arr"></div>
+    </div>
+    <div class="panel p-3">
+      <div class="text-[10px] tracking-widest text-slate-500 mb-2">AVIATION WEATHER CODE REFERENCE</div>
+      <div id="wx-glossary" class="text-xs grid grid-cols-2 md:grid-cols-4 gap-1"></div>
+    </div>
+  </section>
+
+  <!-- ============ TELEMETRY TAB ============ -->
+  <section id="tab-telemetry" class="tab-panel hidden space-y-3">
+    <div id="telemetry-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+    <div class="panel p-3">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-[10px] tracking-widest text-slate-500">HISTORICAL TELEMETRY <span class="text-amber-500/70">(in-memory only)</span></div>
+        <div id="history-note" class="text-[10px] text-slate-500"></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div><canvas id="chart-alt" height="140"></canvas></div>
+        <div><canvas id="chart-gs" height="140"></canvas></div>
+        <div><canvas id="chart-vs" height="140"></canvas></div>
+        <div><canvas id="chart-hdg" height="140"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RAW DATA TAB ============ -->
+  <section id="tab-raw" class="tab-panel hidden space-y-3">
+    <div class="panel p-3">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+        <div class="text-[10px] tracking-widest text-slate-500">RAW PROVIDER RESPONSES</div>
+        <div class="flex gap-2 text-xs flex-wrap">
+          <button class="btn-ghost" onclick="copySection('airlabs')">COPY AIRLABS</button>
+          <button class="btn-ghost" onclick="copySection('adsb')">COPY ADS-B</button>
+          <button class="btn-ghost" onclick="copySection('weather')">COPY WX</button>
+          <button class="btn-ghost" onclick="copySection('faa')">COPY FAA</button>
+          <button class="btn-ghost" onclick="copySection('all')">COPY ALL</button>
+          <button class="btn-ghost" onclick="downloadAll()">DOWNLOAD JSON</button>
+        </div>
+      </div>
+      <input id="json-search" type="search" placeholder="Search JSON…" class="w-full bg-[#0a0e13] border border-slate-700 rounded px-2 py-1 mb-2 text-xs">
+      <div id="provider-status" class="text-[11px] mb-2 space-y-0.5"></div>
+      <pre id="raw-json" class="bg-[#0a0e13] border border-slate-800 rounded p-2 text-[11px] overflow-auto max-h-[600px] whitespace-pre-wrap"></pre>
+    </div>
+  </section>
+
+  <!-- ============ REFERENCE TAB ============ -->
+  <section id="tab-ref" class="tab-panel hidden space-y-3">
+    <div id="glossary-panels" class="space-y-2"></div>
+  </section>
+
+</main>
+
+<footer class="max-w-[1600px] mx-auto px-3 py-3 text-[10px] text-slate-600 border-t border-slate-800 mt-4">
+  Aviation Mission Control v<span id="app-version-foot">1.0.0</span> — Estimates are calculated, not official airline data.
+  Data: AirLabs, airplanes.live / adsb.lol, AviationWeather.gov, FAA NAS Status, RainViewer.
+</footer>
+
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>
