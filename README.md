@@ -8,7 +8,7 @@ Live flight tracking, ADS-B telemetry, aviation weather, FAA operational alerts,
 
 - **Live flight tracking** — search any IATA flight number (e.g. `DL452`)
 - **ADS-B telemetry** — altitude, speed, vertical rate, attitude, transponder, GPS integrity via adsb.lol (airplanes.live used when `AIRPLANES_LIVE_API_KEY` is set — it now requires a key)
-- **Interactive radar map** — Leaflet + CartoDB Dark Matter, aircraft heading-rotated marker, RainViewer precipitation overlay with playback
+- **Interactive radar map** — Leaflet + Esri Dark Gray Canvas (keyless), aircraft heading-rotated marker, RainViewer precipitation overlay with playback
 - **Aviation weather** — decoded METAR/TAF for departure and destination airports with flight categories
 - **FAA NAS status** — ground stops, delay programs, closures for route airports
 - **ETA engine** — wheels-down and gate-arrival estimates with transparent weather-spacing buffers, approach and taxi buffers

@@ -5,12 +5,25 @@ let aircraftMarker = null;
 let routeLine = null;
 let depMarker = null, arrMarker = null;
 let radarLayer = null;
+let baseLayers = {};
 let radarFrames = [];
 let radarTimer = null;
 let radarFrameIdx = 0;
 let radarPlaying = false;
 
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+// Keyless tile sources (CARTO basemaps now require an API key):
+//  - Esri Dark Gray Canvas: free raster dark basemap, no key
+//  - OpenStreetMap Standard: free light basemap
+const TILE_LAYERS = {
+  dark: {
+    url: 'https://server.arcgisonline.com/arcgis/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    options: { attribution: 'Esri, HERE, Garmin, © OpenStreetMap contributors', maxZoom: 16 },
+  },
+  osm: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    options: { attribution: '© OpenStreetMap contributors', maxZoom: 19, subdomains: 'abc' },
+  },
+};
 const RAINVIEWER_BASE = 'https://tilecache.rainviewer.com';
 
 const PLANE_SVG = (headingDeg) => {
@@ -26,10 +39,9 @@ export function initMap(containerId = 'map') {
   if (map) return map;
   map = L.map(containerId, { zoomControl: true, attributionControl: true })
     .setView([30, 0], 2);
-  L.tileLayer(TILE_URL, {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd', maxZoom: 19,
-  }).addTo(map);
+  baseLayers.dark = L.tileLayer(TILE_LAYERS.dark.url, TILE_LAYERS.dark.options).addTo(map);
+  baseLayers.osm = L.tileLayer(TILE_LAYERS.osm.url, TILE_LAYERS.osm.options);
+  L.control.layers({ 'Dark Canvas': baseLayers.dark, 'OpenStreetMap': baseLayers.osm }).addTo(map);
 
   // Radar layer placeholder (populated by refreshRadar)
   radarLayer = L.tileLayer('', { opacity: 0.6, zIndex: 10 }).addTo(map);
