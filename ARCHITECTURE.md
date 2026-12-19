@@ -13,7 +13,7 @@ flowchart LR
     Health[/api/health/]
     Samples[/api/samples/]
     AL[AirLabs API]
-    AB[airplanes.live API]
+    AB[adsb.lol / airplanes.live API]
     AW[AviationWeather.gov]
     FAA[FAA NAS Status]
     RV[RainViewer API]
@@ -22,7 +22,7 @@ flowchart LR
     Pages --> MW --> Track
     Track -->|flight_iata + api_key| AL
     AL -->|hex / flight_icao| Track
-    Track -->|parallel, optional key| AB
+    Track -->|parallel| AB
     Track -->|parallel| AW
     Track -->|parallel| FAA
     Browser -->|radar tiles direct| RV
@@ -62,7 +62,7 @@ functions/
 1. **Validate** — `src/validation.js` normalizes (uppercase, strip spaces) and rejects bad input → HTTP 400.
 2. **AirLabs** — required for flight identity (hex, icao callsign, schedule, airports). Missing key → 500. Flight not found → 404 if nothing else returns data.
 3. **Parallel fan-out** — `Promise.all` over:
-   - `airplanes.live` `/v2/icao/{hex}` → `/v2/callsign/{callsign}` (optional `AIRPLANES_LIVE_API_KEY`); falls back to `api.adsb.lol` v2 (identical schema, no key) when unavailable
+   - `api.adsb.lol` `/v2/icao/{hex}` → `/v2/callsign/{callsign}` (free, keyless); `api.airplanes.live` v2 is queried only when `AIRPLANES_LIVE_API_KEY` is configured (it requires a key as of 2026). Both share the same v2 schema.
    - AviationWeather.gov METAR + TAF for dep/arr ICAO (each airport independent)
    - FAA NAS Status airport-status XML
 4. **Normalize** — resolve airport coords from `src/aviation.js`, compute route progress, wind components, flight phase, ETA.

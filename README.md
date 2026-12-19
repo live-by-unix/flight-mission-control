@@ -7,7 +7,7 @@ Live flight tracking, ADS-B telemetry, aviation weather, FAA operational alerts,
 ## Features
 
 - **Live flight tracking** — search any IATA flight number (e.g. `DL452`)
-- **ADS-B telemetry** — altitude, speed, vertical rate, attitude, transponder, GPS integrity via airplanes.live (with adsb.lol fallback — airplanes.live now requires an API key)
+- **ADS-B telemetry** — altitude, speed, vertical rate, attitude, transponder, GPS integrity via adsb.lol (airplanes.live used when `AIRPLANES_LIVE_API_KEY` is set — it now requires a key)
 - **Interactive radar map** — Leaflet + CartoDB Dark Matter, aircraft heading-rotated marker, RainViewer precipitation overlay with playback
 - **Aviation weather** — decoded METAR/TAF for departure and destination airports with flight categories
 - **FAA NAS status** — ground stops, delay programs, closures for route airports
@@ -68,7 +68,7 @@ curl http://localhost:8788/api/track/DL452
 | Variable | Where | Purpose |
 |---|---|---|
 | `AIRLABS_API_KEY` | `.dev.vars` / Pages secret | AirLabs flight data API |
-| `AIRPLANES_LIVE_API_KEY` | optional | airplanes.live Pro key; adsb.lol is used automatically when absent |
+| `AIRPLANES_LIVE_API_KEY` | optional | airplanes.live Pro key; adsb.lol is the default ADS-B source |
 
 The key is **never** exposed to the frontend — all third-party calls happen inside Pages Functions.
 
@@ -112,7 +112,7 @@ Estimates are **calculated values, never presented as official airline times**.
 
 ## Known limitations
 
-- airplanes.live requires an API key as of 2026; the app falls back to api.adsb.lol (same v2 schema) when no `AIRPLANES_LIVE_API_KEY` is set
+- ADS-B telemetry comes from api.adsb.lol (free, keyless, v2 schema); airplanes.live is used only if `AIRPLANES_LIVE_API_KEY` is configured
 - ADS-B coverage depends on receiver density; oceanic/remote flights may have no position
 - Historical charts only cover the current browser session (no backend time-series store)
 - METAR parsing is conservative; AviationWeather.gov structured JSON is preferred when present

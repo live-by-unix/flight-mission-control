@@ -40,8 +40,9 @@ export async function fetchAirlabs(flight, apiKey) {
 }
 
 // --- Source B: ADS-B telemetry ----------------------------------------------
-// Primary: airplanes.live v2 (requires API key as of 2026 — optional env).
-// Fallback: api.adsb.lol v2 (same schema, no key). Both preserve raw `ac` object.
+// Primary: api.adsb.lol v2 (free, no key, same schema as airplanes.live).
+// airplanes.live v2 requires an API key as of 2026 — used only when
+// AIRPLANES_LIVE_API_KEY is configured. Both preserve the raw `ac` object.
 async function queryAdsbV2(baseUrl, path, apiKey) {
   const headers = { ...UA };
   if (apiKey) headers['X-API-Key'] = apiKey;
@@ -62,8 +63,9 @@ export async function fetchAirplanesLive(hex, icaoCallsign, apiKey = null) {
   if (icaoCallsign) paths.push({ path: `/v2/callsign/${encodeURIComponent(icaoCallsign)}`, kind: 'callsign' });
 
   const sources = [
-    { base: 'https://api.airplanes.live', key: apiKey, name: 'airplanes.live' },
     { base: 'https://api.adsb.lol', key: null, name: 'adsb.lol' },
+    // airplanes.live requires a key; only try it when one is configured.
+    ...(apiKey ? [{ base: 'https://api.airplanes.live', key: apiKey, name: 'airplanes.live' }] : []),
   ];
 
   for (const src of sources) {

@@ -21,7 +21,7 @@ Fields exposed by `GET /api/track/{flight}`. **Raw** = passthrough from provider
 
 ## ADS-B telemetry (`data.airplanes_live.aircraft`)
 
-Sourced from airplanes.live v2, or api.adsb.lol v2 (same schema) when airplanes.live is unavailable/requires a key. All fields are raw ADS-B/Mode-S. Full object preserved, including fields not listed.
+Sourced primarily from api.adsb.lol v2; api.airplanes.live v2 (same schema) is used when `AIRPLANES_LIVE_API_KEY` is configured. All fields are raw ADS-B/Mode-S. Full object preserved, including fields not listed.
 
 | Field | Meaning | Units | Missing behavior |
 |---|---|---|---|
