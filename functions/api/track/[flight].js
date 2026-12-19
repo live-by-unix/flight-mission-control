@@ -114,8 +114,12 @@ export async function onRequestGet(context) {
   calc.crab_angle_deg = speedInfo.crab_angle_deg ?? crabAngle(trackDeg, headingDeg);
   calc.speed_summary = speedInfo;
 
+  // ADS-B providers report alt_baro as the string "ground" for aircraft on
+  // the surface — normalize to 0 ft so phase/ground detection works.
+  const altBaroRaw = aircraft?.alt_baro;
+  const altBaroFt = altBaroRaw === 'ground' ? 0 : toNum(altBaroRaw);
   const phase = detectFlightPhase({
-    altBaroFt: aircraft?.alt_baro, altGeomFt: aircraft?.alt_geom,
+    altBaroFt, altGeomFt: aircraft?.alt_geom === 'ground' ? 0 : toNum(aircraft?.alt_geom),
     gsKt, vsFpm, lat: acLat, lon: acLon,
     depLat: depAirport?.lat, depLon: depAirport?.lon,
     arrLat: arrAirport?.lat, arrLon: arrAirport?.lon,

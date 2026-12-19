@@ -334,7 +334,7 @@ export function computeEta({ remainingNm, groundSpeedKt, positionAgeS, metar, de
     return result;
   }
   if (gs < ETA_CONFIG.min_groundspeed_kt) {
-    result.unavailable_reason = `Groundspeed ${Math.round(gs)} kt below minimum ${ETA_CONFIG.min_groundspeed_kt} kt — likely on ground or stale.`;
+    result.unavailable_reason = `Groundspeed ${Math.round(gs)} kt below minimum ${ETA_CONFIG.min_groundspeed_kt} kt — aircraft on ground, taxiing, or not yet airborne.`;
     return result;
   }
   if (gs > ETA_CONFIG.max_groundspeed_kt) {

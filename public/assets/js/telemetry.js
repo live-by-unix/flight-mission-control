@@ -1,6 +1,7 @@
 // Telemetry grid rendering helpers.
 
 export function fmt(v, unit = '', digits = 0) {
+  if (v === 'ground') return 'GND';
   if (v === null || v === undefined || v === '' || Number.isNaN(Number(v))) return 'N/A';
   const n = Number(v);
   const s = digits === 0 ? Math.round(n).toString() : n.toFixed(digits);

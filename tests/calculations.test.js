@@ -124,6 +124,12 @@ test('detectFlightPhase: on ground requires both low alt and low speed', () => {
   assert.notEqual(p2.phase, 'On Ground / Taxiing');
 });
 
+test('detectFlightPhase: ADS-B "ground" altitude normalized to 0 -> On Ground', () => {
+  // Route handler maps alt_baro:'ground' -> 0 before calling; verify result.
+  const p = detectFlightPhase({ altBaroFt: 0, gsKt: 0.1, vsFpm: 0 });
+  assert.equal(p.phase, 'On Ground / Taxiing');
+});
+
 test('detectFlightPhase: insufficient data -> Unknown', () => {
   const p = detectFlightPhase({});
   assert.equal(p.phase, 'Unknown');

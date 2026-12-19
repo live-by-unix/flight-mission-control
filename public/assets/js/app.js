@@ -284,8 +284,16 @@ function deriveStatus(d) {
   if (/cancel/.test(s)) return { label: 'CANCELLED', cls: 't-red', sub: 'Per AirLabs' };
   if (/divert/.test(s)) return { label: 'DIVERTED', cls: 't-amber', sub: al.diverted_to || '' };
   if (/landed|arrived/.test(s)) return { label: 'LANDED', cls: 't-green', sub: '' };
-  if (ac && ac.alt_baro != null && ac.alt_baro <= 100 && (ac.gs ?? 999) < 60)
-    return { label: 'ON GROUND', cls: 't-green', sub: 'ADS-B position' };
+  // On-ground detection: alt_baro may be the string "ground" or a low value
+  // with low groundspeed. Requires BOTH indicators — never inferred from one field.
+  const altRaw = ac?.alt_baro;
+  const altNum = altRaw === 'ground' ? 0 : (altRaw != null ? Number(altRaw) : null);
+  const gsNum = ac?.gs != null ? Number(ac.gs) : null;
+  const onGround = ac && (altRaw === 'ground' || (altNum !== null && altNum <= 100 && gsNum !== null && gsNum < 60));
+  if (onGround) {
+    return { label: 'ON GROUND', cls: 't-green', sub: /sched|expect/.test(s) ? 'Not yet departed' : 'ADS-B position' };
+  }
+  if (/sched|expect/.test(s) && !ac) return { label: 'SCHEDULED', cls: 't-slate', sub: al.dep_estimated_utc || '' };
   if (/en.?route|departed/.test(s) || ac) return { label: 'EN ROUTE', cls: 't-cyan', sub: al.status || '' };
   if (/delay/.test(s)) return { label: 'DELAYED', cls: 't-amber', sub: al.delay ? `+${al.delay}m` : '' };
   if (al.dep_time || al.arr_time) return { label: 'SCHEDULED', cls: 't-slate', sub: '' };
