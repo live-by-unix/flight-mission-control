@@ -66,7 +66,8 @@ Full flight data bundle: provider payloads + derived calculations + ETA.
       "destination": { /* same shape */ }
     },
     "faa": {
-      "airports": [ /* matching AirportStatus entries */ ],
+      "airports": [ /* advisory entries: category, airport_code, direction, reason, avg_delay, max_delay, trend */ ],
+      "update_time": "feed timestamp",
       "alerts_xml": "...",
       "fetched_at": "ISO-8601"
     },

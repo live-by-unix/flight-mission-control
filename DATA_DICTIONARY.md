@@ -65,9 +65,11 @@ Sourced from airplanes.live v2, or api.adsb.lol v2 (same schema) when airplanes.
 
 | Field | Meaning |
 |---|---|
-| airports[] | `<AirportStatus>` entries matching dep/arr ICAO |
-| airports[].raw_fields | All parsed XML child elements (DELAY_*, GND_STOP, etc.) |
-| airports[].ground_stop / ground_delay / arrival_delay / departure_delay / closure | Normalized booleans/strings (tolerant parsing) |
+| airports[] | Advisory entries matching dep/arr airports (ARPT codes are FAA location ids, typically IATA) |
+| airports[].category | Advisory type: Ground Delay Programs, Airspace Flow Programs, General Arrival/Departure Delay Info, Airport Closures, Ground Stops |
+| airports[].airport_code / direction / reason / avg_delay / max_delay / trend | Parsed advisory fields |
+| airports[].raw_excerpt | Bounded raw XML for the advisory |
+| update_time | Feed timestamp from `<Update_Time>` |
 | alerts_xml | Raw alerts feed excerpt (bounded 20KB) |
 
 ## Derived / calculated (`calculations`, `eta`)

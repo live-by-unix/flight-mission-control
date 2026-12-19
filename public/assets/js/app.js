@@ -327,9 +327,10 @@ function renderAlerts(d) {
   const alerts = [];
   const faa = d.data?.faa?.airports || [];
   for (const a of faa) {
-    if (a.ground_stop || /YES/i.test(a.raw_fields?.GND_STOP || '')) alerts.push({ sev: 'red', text: `GROUND STOP — ${a.airport_icao}` });
-    if (a.arrival_delay || a.departure_delay || a.ground_delay) alerts.push({ sev: 'amber', text: `${a.airport_icao}: delays reported (${a.arrival_delay || a.departure_delay || a.ground_delay})` });
-    if (a.closure) alerts.push({ sev: 'red', text: `${a.airport_icao}: closure — ${a.closure}` });
+    const cat = (a.category || '').toLowerCase();
+    const label = `${a.airport_code}${a.direction ? ' ' + a.direction.toLowerCase() : ''}`;
+    if (/clos|stop/.test(cat)) alerts.push({ sev: 'red', text: `${a.category.toUpperCase()} — ${label}${a.reason ? ': ' + a.reason : ''}` });
+    else if (/delay|flow/.test(cat)) alerts.push({ sev: 'amber', text: `${a.category.toUpperCase()} — ${label}${a.avg_delay ? ` avg ${a.avg_delay}` : ''}${a.reason ? ` (${a.reason})` : ''}` });
   }
   const eta = d.eta || {};
   if ((eta.weather_buffer || 0) > 0) alerts.push({ sev: 'amber', text: `Destination weather spacing: +${eta.weather_buffer} min` });
@@ -385,13 +386,13 @@ function renderFaa(d) {
   if (!faa) { el.innerHTML = '<div class="t-dim">FAA NAS status unavailable.</div>'; return; }
   const airports = faa.airports || [];
   if (!airports.length) { el.innerHTML = '<div class="t-dim">No specific advisories for departure/destination airports.</div>'; return; }
-  el.innerHTML = airports.map(a => {
-    const fields = Object.entries(a.raw_fields || {}).filter(([k]) => /DELAY|STOP|CLOS|STATUS/i.test(k));
-    return `<div class="border border-slate-800 rounded p-2 bg-[#0a0e13]">
-      <div class="font-bold">${esc(a.airport_icao)} ${esc(a.airport_iata || '')}</div>
-      ${fields.map(([k, v]) => `<div class="text-[10px]"><span class="t-dim">${esc(k)}:</span> ${esc(v)}</div>`).join('')}
-    </div>`;
-  }).join('');
+  el.innerHTML = airports.map(a => `
+    <div class="border border-slate-800 rounded p-2 bg-[#0a0e13]">
+      <div class="font-bold">${esc(a.airport_code)} <span class="t-dim font-normal">${esc(a.direction || '')}</span></div>
+      <div class="text-[10px]"><span class="t-dim">${esc(a.category)}:</span> ${esc(a.reason || '')}</div>
+      ${a.avg_delay ? `<div class="text-[10px]"><span class="t-dim">Avg delay:</span> ${esc(a.avg_delay)} · <span class="t-dim">Max:</span> ${esc(a.max_delay || '—')}</div>` : ''}
+      ${(a.trend || a.details?.Trend) ? `<div class="text-[10px] t-amber">Trend: ${esc(a.trend || a.details.Trend)}</div>` : ''}
+    </div>`).join('');
 }
 
 function renderWeather(d) {
