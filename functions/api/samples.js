@@ -13,6 +13,8 @@ export function onRequestGet() {
       { flight: 'QF11', label: 'Qantas LAX→SYD', route: 'LAX-SYD' },
       { flight: 'AC2', label: 'Air Canada YYZ→LHR', route: 'YYZ-LHR' },
       { flight: 'AF7', label: 'Air France CDG→JFK', route: 'CDG-JFK' },
+      { flight: 'B620', label: 'JetBlue LHR→JFK', route: 'LHR-JFK' },
+      { flight: 'UA949', label: 'United LHR→SFO', route: 'LHR-SFO' },
     ],
     note: 'Sample flights are looked up live — they may be inactive or completed. The app will report actual status.',
   }), {
