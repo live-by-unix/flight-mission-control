@@ -97,11 +97,38 @@ export async function fetchAviationWeather(icao) {
   const tafArr = Array.isArray(taf.data) ? taf.data : [];
   const metarRaw = metarArr[0]?.rawOb || metarArr[0]?.raw || null;
   const tafRaw = tafArr[0]?.rawTAF || tafArr[0]?.raw || null;
+
+  // Merge AWC decoded JSON fields into the parsed METAR — the decoded values
+  // are numeric/authoritative and more reliable than regex parsing.
+  const metarParsed = parseMetar(metarRaw);
+  const dec = metarArr[0];
+  if (metarParsed && dec && typeof dec === 'object') {
+    const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+    if (metarParsed.wind_dir_deg == null || metarParsed.wind_dir_deg === 'VRB') {
+      const wdir = dec.wdir;
+      metarParsed.wind_dir_deg = wdir === 'VRB' || wdir == null ? (wdir ?? metarParsed.wind_dir_deg) : num(wdir);
+    }
+    if (metarParsed.wind_speed_kt == null && dec.wspd != null) metarParsed.wind_speed_kt = num(dec.wspd);
+    if (metarParsed.wind_gust_kt == null && dec.wgst != null) metarParsed.wind_gust_kt = num(dec.wgst);
+    if (metarParsed.visibility_statute_mi == null && dec.visib != null) {
+      const v = parseFloat(String(dec.visib));
+      if (Number.isFinite(v)) metarParsed.visibility_statute_mi = v;
+    }
+    if (metarParsed.ceiling_ft == null && dec.ceil != null) metarParsed.ceiling_ft = num(dec.ceil);
+    if (dec.fltCat) metarParsed.flight_category = String(dec.fltCat).toUpperCase();
+    if (metarParsed.temp_c == null && dec.temp != null) metarParsed.temp_c = num(dec.temp);
+    if (metarParsed.dewpoint_c == null && dec.dewp != null) metarParsed.dewpoint_c = num(dec.dewp);
+    metarParsed.decoded_fields = {
+      wdir: dec.wdir ?? null, wspd: dec.wspd ?? null, wgst: dec.wgst ?? null,
+      visib: dec.visib ?? null, ceil: dec.ceil ?? null, fltCat: dec.fltCat ?? null,
+    };
+  }
+
   return {
     icao,
     metar: {
       raw: metarRaw,
-      parsed: parseMetar(metarRaw),
+      parsed: metarParsed,
       decoded: metarArr[0] || null,
     },
     taf: {

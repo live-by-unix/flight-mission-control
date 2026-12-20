@@ -59,6 +59,73 @@ details.glossary[open] summary { margin-bottom: 8px; }
 .wx-code { font-weight: bold; }
 .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+/* ---- Aircraft marker ---- */
+.ac-marker { position: relative; width: 34px; height: 34px; }
+.ac-rot { width: 34px; height: 34px; transition: transform 1.2s linear; }
+.ac-rot svg { display: block; filter: drop-shadow(0 0 4px rgba(34,211,238,.8)); }
+.ac-halo {
+  position: absolute; inset: 4px; border-radius: 50%;
+  border: 1px solid rgba(34,211,238,.35); animation: ac-pulse 2.4s ease-out infinite;
+}
+@keyframes ac-pulse {
+  0% { transform: scale(.6); opacity: .9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.apt-marker {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2px solid; background: rgba(10,14,19,.75);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 7px; font-weight: bold; font-family: monospace;
+}
+
+/* ---- Telemetry overhaul ---- */
+.tel-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.tel-group {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 4px; border-top: 2px solid #22d3ee; overflow: hidden;
+}
+.tel-group.g-alt { border-top-color: #34d399; }
+.tel-group.g-spd { border-top-color: #a78bfa; }
+.tel-group.g-vs { border-top-color: #fbbf24; }
+.tel-group.g-xpdr { border-top-color: #f87171; }
+.tel-group-title {
+  font-size: 9px; letter-spacing: .18em; color: var(--slate);
+  padding: 6px 10px; background: rgba(0,0,0,.25); border-bottom: 1px solid var(--border);
+}
+.tel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.tel-cell { padding: 7px 9px; border-right: 1px solid rgba(31,41,55,.6); border-bottom: 1px solid rgba(31,41,55,.6); min-width: 0; }
+.tel-cell:nth-child(4n) { border-right: none; }
+.tel-label { font-size: 8px; letter-spacing: .12em; color: #475569; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tel-value { font-size: 13px; color: var(--cyan); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tel-empty { padding: 40px; text-align: center; color: var(--slate); }
+.tel-empty-icon { font-size: 28px; color: #334155; margin-bottom: 8px; }
+.tel-empty-sub { font-size: 10px; color: #475569; margin-top: 4px; }
+
+/* ---- Wind strip ---- */
+.wind-strip {
+  display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  background: linear-gradient(90deg, rgba(14,116,144,.15), transparent);
+  border: 1px solid #164e63; border-radius: 4px; padding: 8px 12px; margin-bottom: 10px;
+  font-size: 11px; letter-spacing: .05em;
+}
+.wind-strip-title { font-size: 9px; letter-spacing: .18em; color: var(--cyan); margin-right: 6px; }
+
+/* ---- Phase chip ---- */
+.phase-chip {
+  display: inline-block; padding: 1px 8px; border-radius: 3px;
+  background: rgba(34,211,238,.12); border: 1px solid rgba(34,211,238,.4);
+  color: var(--cyan); font-size: 10px; font-weight: bold; letter-spacing: .08em;
+}
+
+/* ---- Leaflet dark theme polish ---- */
+.leaflet-container { background: #0a0e13; font-family: inherit; }
+.leaflet-control-layers { background: rgba(13,17,23,.9) !important; color: var(--slate); border: 1px solid var(--border) !important; }
+.leaflet-control-layers-selector { filter: invert(.8); }
+.leaflet-control-scale-line { background: rgba(13,17,23,.7); color: var(--slate); border-color: var(--slate); }
+.leaflet-popup-content-wrapper { background: #131a24; color: var(--slate); border: 1px solid var(--border); border-radius: 4px; }
+.leaflet-popup-tip { background: #131a24; }
+.leaflet-popup-close-button { color: var(--slate) !important; }
+
 @media (max-width: 640px) {
   #map { height: 300px; }
   .panel { padding: 8px !important; }

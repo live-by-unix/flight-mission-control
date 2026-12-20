@@ -10,6 +10,8 @@ let radarFrames = [];
 let radarTimer = null;
 let radarFrameIdx = 0;
 let radarPlaying = false;
+let currentFlightKey = null;
+let hasFlownOnce = false;
 
 // Keyless tile sources (CARTO basemaps now require an API key):
 //  - Esri Dark Gray Canvas: free raster dark basemap, no key
@@ -26,24 +28,39 @@ const TILE_LAYERS = {
 };
 const RAINVIEWER_BASE = 'https://tilecache.rainviewer.com';
 
-const PLANE_SVG = (headingDeg) => {
-  const h = headingDeg ?? 0;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24">
-    <g transform="rotate(${h} 12 12)">
-      <path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="#22d3ee" stroke="#0e7490" stroke-width="0.8"/>
-    </g></svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-};
+const PLANE_HTML = `
+  <div class="ac-marker">
+    <div class="ac-rot">
+      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24">
+        <path d="M12 1.5 L14.8 9.2 L22.5 12 L14.8 14.8 L12 22.5 L9.2 14.8 L1.5 12 L9.2 9.2 Z"
+              fill="#22d3ee" stroke="#0e7490" stroke-width="0.7"/>
+        <circle cx="12" cy="12" r="1.6" fill="#0a0e13"/>
+      </svg>
+    </div>
+    <div class="ac-halo"></div>
+  </div>`;
+
+const airportIcon = (code, color) => L.divIcon({
+  className: '', iconSize: [22, 22], iconAnchor: [11, 11],
+  html: `<div class="apt-marker" style="border-color:${color};color:${color}">${code || ''}</div>`,
+});
 
 export function initMap(containerId = 'map') {
   if (map) return map;
-  map = L.map(containerId, { zoomControl: true, attributionControl: true })
-    .setView([30, 0], 2);
+  map = L.map(containerId, {
+    zoomControl: true, attributionControl: true,
+    zoomSnap: 0.25, zoomDelta: 0.5,
+  }).setView([30, 0], 2);
+
   baseLayers.dark = L.tileLayer(TILE_LAYERS.dark.url, TILE_LAYERS.dark.options).addTo(map);
   baseLayers.osm = L.tileLayer(TILE_LAYERS.osm.url, TILE_LAYERS.osm.options);
-  L.control.layers({ 'Dark Canvas': baseLayers.dark, 'OpenStreetMap': baseLayers.osm }).addTo(map);
+  L.control.layers(
+    { 'Dark Canvas': baseLayers.dark, 'OpenStreetMap': baseLayers.osm },
+    {}, { position: 'topright', collapsed: true }
+  ).addTo(map);
+  L.control.scale({ position: 'bottomleft', imperial: true, metric: false }).addTo(map);
 
-  // Radar layer placeholder (populated by refreshRadar)
+  // Radar overlay (keyless RainViewer)
   radarLayer = L.tileLayer('', { opacity: 0.6, zIndex: 10 }).addTo(map);
 
   document.getElementById('radar-toggle')?.addEventListener('change', (e) => {
@@ -64,7 +81,6 @@ export async function refreshRadar() {
     const res = await fetch('https://api.rainviewer.com/public/weather-maps.json');
     const data = await res.json();
     const host = data.host || RAINVIEWER_BASE;
-    // radar frames + past frames for playback
     const frames = (data.radar && data.radar.past) || [];
     radarFrames = frames.map(f => `${host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`);
     const latest = frames[frames.length - 1];
@@ -91,74 +107,96 @@ function startRadarPlayback() {
 }
 function stopRadarPlayback() { radarPlaying = false; if (radarTimer) clearInterval(radarTimer); }
 
-export function updateMap({ aircraft, depAirport, arrAirport, progress }) {
+function setMarkerRotation(deg) {
+  const el = aircraftMarker?.getElement?.();
+  const rot = el?.querySelector?.('.ac-rot');
+  if (rot) rot.style.transform = `rotate(${deg}deg)`;
+}
+
+export function updateMap({ flight, aircraft, depAirport, arrAirport }) {
   if (!map) initMap();
 
-  // Clear old
-  if (aircraftMarker) { map.removeLayer(aircraftMarker); aircraftMarker = null; }
-  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-  if (depMarker) { map.removeLayer(depMarker); depMarker = null; }
-  if (arrMarker) { map.removeLayer(arrMarker); arrMarker = null; }
+  // Recreate aircraft marker when the flight changes
+  if (flight !== currentFlightKey) {
+    currentFlightKey = flight;
+    hasFlownOnce = false;
+    if (aircraftMarker) { map.removeLayer(aircraftMarker); aircraftMarker = null; }
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    if (depMarker) { map.removeLayer(depMarker); depMarker = null; }
+    if (arrMarker) { map.removeLayer(arrMarker); arrMarker = null; }
+  }
 
   const hasPos = aircraft && aircraft.lat != null && aircraft.lon != null;
   const pts = [];
 
-  if (depAirport) {
+  if (depAirport && !depMarker) {
     depMarker = L.marker([depAirport.lat, depAirport.lon], {
-      icon: L.divIcon({
-        className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-        html: `<div style="width:14px;height:14px;border:2px solid #34d399;border-radius:2px;background:rgba(52,211,153,.2);display:flex;align-items:center;justify-content:center;font-size:8px;color:#34d399">${depAirport.iata || ''}</div>`,
-      }),
+      icon: airportIcon(depAirport.iata, '#34d399'),
     }).addTo(map).bindPopup(`<b>${depAirport.iata} — ${depAirport.name}</b><br>${depAirport.city}, ${depAirport.country}`);
-    pts.push([depAirport.lat, depAirport.lon]);
   }
-  if (arrAirport) {
+  if (arrAirport && !arrMarker) {
     arrMarker = L.marker([arrAirport.lat, arrAirport.lon], {
-      icon: L.divIcon({
-        className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-        html: `<div style="width:14px;height:14px;border:2px solid #f87171;border-radius:2px;background:rgba(248,113,113,.2);display:flex;align-items:center;justify-content:center;font-size:8px;color:#f87171">${arrAirport.iata || ''}</div>`,
-      }),
+      icon: airportIcon(arrAirport.iata, '#f87171'),
     }).addTo(map).bindPopup(`<b>${arrAirport.iata} — ${arrAirport.name}</b><br>${arrAirport.city}, ${arrAirport.country}`);
-    pts.push([arrAirport.lat, arrAirport.lon]);
   }
+  if (depMarker) pts.push([depAirport.lat, depAirport.lon]);
+  if (arrMarker) pts.push([arrAirport.lat, arrAirport.lon]);
 
   if (hasPos) {
     const lat = Number(aircraft.lat), lon = Number(aircraft.lon);
     const stale = (aircraft.seen_pos ?? aircraft.seen) > 120;
-    const heading = aircraft.true_heading ?? aircraft.heading ?? aircraft.track ?? 0;
-    aircraftMarker = L.marker([lat, lon], {
-      icon: L.icon({
-        iconUrl: PLANE_SVG(heading),
-        iconSize: [30, 30], iconAnchor: [15, 15],
-      }),
-      opacity: stale ? 0.5 : 1,
-    }).addTo(map).bindPopup(`
-      <b>${aircraft.flight || ''}</b><br>
-      ALT ${aircraft.alt_baro ?? 'N/A'} ft · GS ${aircraft.gs ?? 'N/A'} kt<br>
-      TRK ${aircraft.track ?? 'N/A'}° · VS ${aircraft.baro_rate ?? 'N/A'} fpm<br>
-      ${stale ? '<span style="color:#fbbf24">⚠ STALE POSITION</span>' : 'Position current'}`);
+    const altTxt = aircraft.alt_baro === 'ground' ? 'GND' : `${aircraft.alt_baro ?? 'N/A'} ft`;
+
+    if (!aircraftMarker) {
+      aircraftMarker = L.marker([lat, lon], {
+        icon: L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17], html: PLANE_HTML }),
+        zIndexOffset: 1000,
+      }).addTo(map);
+    } else {
+      aircraftMarker.setLatLng([lat, lon]);
+    }
+    const hdg = aircraft.true_heading ?? aircraft.heading ?? aircraft.track ?? 0;
+    setMarkerRotation(hdg);
+    aircraftMarker.setOpacity(stale ? 0.45 : 1);
+    aircraftMarker.setPopupContent(`
+      <div style="font-family:monospace;font-size:12px">
+        <b style="color:#22d3ee">${(aircraft.flight || '').trim()}</b><br>
+        ALT ${altTxt} · GS ${aircraft.gs ?? 'N/A'} kt<br>
+        TRK ${aircraft.track ?? 'N/A'}° · VS ${aircraft.baro_rate ?? 'N/A'} fpm<br>
+        ${stale ? '<span style="color:#fbbf24">STALE POSITION</span>' : '<span style="color:#34d399">POSITION CURRENT</span>'}
+      </div>`);
     pts.push([lat, lon]);
   }
 
-  if (depAirport && arrAirport && hasPos) {
-    routeLine = L.polyline([
-      [depAirport.lat, depAirport.lon],
-      [Number(aircraft.lat), Number(aircraft.lon)],
-      [arrAirport.lat, arrAirport.lon],
-    ], { color: '#22d3ee', weight: 1.5, dashArray: '6 4', opacity: 0.7 }).addTo(map);
-  } else if (depAirport && arrAirport) {
-    routeLine = L.polyline([
-      [depAirport.lat, depAirport.lon],
-      [arrAirport.lat, arrAirport.lon],
-    ], { color: '#164e63', weight: 1.5, dashArray: '4 6', opacity: 0.6 }).addTo(map);
-    pts.push([depAirport.lat, depAirport.lon], [arrAirport.lat, arrAirport.lon]);
+  // Route line
+  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+  if (depAirport && arrAirport) {
+    const routePts = hasPos
+      ? [[depAirport.lat, depAirport.lon], [Number(aircraft.lat), Number(aircraft.lon)], [arrAirport.lat, arrAirport.lon]]
+      : [[depAirport.lat, depAirport.lon], [arrAirport.lat, arrAirport.lon]];
+    routeLine = L.polyline(routePts, {
+      color: hasPos ? '#22d3ee' : '#164e63',
+      weight: hasPos ? 1.5 : 1.5,
+      dashArray: hasPos ? '6 4' : '4 6',
+      opacity: hasPos ? 0.75 : 0.6,
+    }).addTo(map);
   }
 
-  if (pts.length) {
-    map.fitBounds(pts, { padding: [30, 30], maxZoom: 8 });
+  // Fit bounds only on first position fix for a flight (or FIT ROUTE button)
+  if (pts.length && !hasFlownOnce) {
+    hasFlownOnce = true;
+    map.fitBounds(pts, { padding: [40, 40], maxZoom: 8 });
+  } else if (pts.length === 0) {
+    map.setView([30, 0], 2);
   }
 }
 
 export function fitRoute() {
-  if (map) map.fitBounds(map.getBounds().pad(0.1));
+  if (!map) return;
+  const bounds = map.getBounds();
+  // Refit to all current layers' bounds
+  const pts = [];
+  [depMarker, arrMarker, aircraftMarker].forEach(m => { if (m) pts.push(m.getLatLng()); });
+  if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40] });
+  else map.panInside(bounds.getCenter(), { padding: [40, 40] });
 }

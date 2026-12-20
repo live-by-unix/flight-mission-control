@@ -211,8 +211,19 @@ function renderStatusStrip(d) {
 function renderEta(d) {
   const eta = d.eta || {};
   const calc = d.calculations || {};
+  const al = d.data?.airlabs || {};
   const w = document.getElementById('eta-wheels');
   const g = document.getElementById('eta-gate');
+
+  // Scheduled times from AirLabs — official airline schedule, NOT estimates.
+  const schedArr = al.arr_time_utc ? new Date(al.arr_time_utc.includes('T') ? al.arr_time_utc : al.arr_time_utc.replace(' ', 'T') + 'Z') : null;
+  const schedStr = schedArr ? schedArr.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : null;
+  const schedRef = schedStr ? `<div class="mt-1 text-[10px] text-slate-500">Scheduled arrival (airline): <span class="num">${esc(schedStr)}</span></div>` : '';
+
+  const onGround = calc.flight_phase === 'On Ground / Taxiing';
+  const etaNote = onGround
+    ? 'Aircraft on ground — wheels-down ETA activates after takeoff.'
+    : (eta.unavailable_reason || 'Insufficient data for estimate');
 
   if (eta.wheels_down) {
     w.textContent = fmtTime(eta.wheels_down);
@@ -220,9 +231,9 @@ function renderEta(d) {
     document.getElementById('eta-wheels-sub').innerHTML =
       `in ~${eta.minutes_remaining_wheels_down} min · base ${eta.base_minutes}m + approach ${eta.approach_buffer}m + wx ${eta.weather_buffer}m`;
   } else {
-    w.textContent = 'N/A';
-    w.className = 'text-2xl text-slate-500';
-    document.getElementById('eta-wheels-sub').textContent = eta.unavailable_reason || 'Insufficient data';
+    w.textContent = onGround ? 'GND' : 'N/A';
+    w.className = `text-2xl ${onGround ? 'text-emerald-400' : 'text-slate-500'}`;
+    document.getElementById('eta-wheels-sub').innerHTML = `${esc(etaNote)}${schedRef}`;
   }
   if (eta.gate_arrival) {
     g.textContent = fmtTime(eta.gate_arrival);
@@ -230,9 +241,9 @@ function renderEta(d) {
     document.getElementById('eta-gate-sub').innerHTML =
       `in ~${eta.minutes_remaining_gate} min · + taxi ${eta.taxi_buffer}m${gateInfo(d)}`;
   } else {
-    g.textContent = 'N/A';
-    g.className = 'text-2xl text-slate-500';
-    document.getElementById('eta-gate-sub').textContent = eta.unavailable_reason || '';
+    g.textContent = onGround ? 'GND' : 'N/A';
+    g.className = `text-2xl ${onGround ? 'text-emerald-400' : 'text-slate-500'}`;
+    document.getElementById('eta-gate-sub').innerHTML = `${esc(etaNote)}${schedRef}`;
   }
 
   // status
@@ -310,11 +321,14 @@ function renderRoute(d) {
   document.getElementById('arr-name').textContent = arr?.name || '';
 
   const pct = calc.progress_percent;
+  const marker = document.getElementById('route-marker');
   if (pct != null) {
     document.getElementById('route-bar').style.width = `${pct}%`;
-    document.getElementById('route-marker').style.left = `calc(${pct}% - 7px)`;
+    marker.style.left = `${pct}%`;
+    marker.style.transform = 'translateX(-50%)';
     document.getElementById('route-pct').textContent = `${pct}% complete`;
   } else {
+    marker.style.left = '0%';
     document.getElementById('route-pct').textContent = 'position unavailable';
   }
   document.getElementById('dep-dist').textContent = calc.distance_from_departure_nm != null ? `${calc.distance_from_departure_nm} NM` : '';
@@ -327,7 +341,9 @@ function renderRoute(d) {
   } else {
     pos.textContent = `Phase: ${calc.flight_phase || 'Unknown'} — no live position`;
   }
-  document.getElementById('route-phase').textContent = calc.flight_phase_reason || '';
+  document.getElementById('route-phase').innerHTML = calc.flight_phase
+    ? `<span class="phase-chip">${esc(calc.flight_phase)}</span>${calc.flight_phase_reason ? ` <span class="t-dim">${esc(calc.flight_phase_reason)}</span>` : ''}`
+    : '';
 }
 
 function renderAlerts(d) {
@@ -446,7 +462,7 @@ function wxItem(k, v) { return `<div class="border border-slate-800 rounded p-1.
 function renderTelemetrySection(d) {
   const el = document.getElementById('telemetry-grid');
   const ac = d.data?.airplanes_live;
-  el.innerHTML = renderTelemetry(ac);
+  el.innerHTML = renderTelemetry(ac, d.calculations);
   const aircraft = ac?.aircraft;
   recordObservation(aircraft);
   updateCharts();
@@ -454,10 +470,10 @@ function renderTelemetrySection(d) {
 
 function renderMap(d) {
   updateMap({
+    flight: d.flight,
     aircraft: d.data?.airplanes_live?.aircraft,
     depAirport: d.data?.airports?.departure,
     arrAirport: d.data?.airports?.destination,
-    progress: d.calculations,
   });
 }
 
