@@ -4,7 +4,7 @@ import { renderTelemetry, fmt, esc } from './telemetry.js';
 import { recordObservation, updateCharts } from './charts.js';
 import { renderGlossary } from './glossary.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const TABS = ['mission', 'track', 'weather', 'telemetry', 'raw', 'ref'];
 const TAB_LABELS = { mission: 'MISSION CONTROL', track: 'FLIGHT TRACKING', weather: 'WEATHER', telemetry: 'TELEMETRY', raw: 'RAW DATA', ref: 'AVIATION REFERENCE' };
 
