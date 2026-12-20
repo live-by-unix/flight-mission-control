@@ -314,11 +314,23 @@ function deriveStatus(d) {
 function renderRoute(d) {
   const calc = d.calculations || {};
   const ap = d.data?.airports || {};
+  const al = d.data?.airlabs || {};
+  const ac = d.data?.airplanes_live?.aircraft;
   const dep = ap.departure, arr = ap.destination;
-  document.getElementById('dep-code').textContent = dep?.iata || d.data?.airlabs?.dep_iata || '—';
-  document.getElementById('arr-code').textContent = arr?.iata || d.data?.airlabs?.arr_iata || '—';
-  document.getElementById('dep-name').textContent = dep?.name || '';
-  document.getElementById('arr-name').textContent = arr?.name || '';
+
+  document.getElementById('fp-flight').textContent = d.flight || '';
+  document.getElementById('dep-code').textContent = dep?.iata || al.dep_iata || '—';
+  document.getElementById('arr-code').textContent = arr?.iata || al.arr_iata || '—';
+  document.getElementById('dep-name').textContent = dep?.name || al.dep_name || '';
+  document.getElementById('arr-name').textContent = arr?.name || al.arr_name || '';
+
+  const fmtSchedule = (iso) => {
+    if (!iso) return '';
+    const dt = new Date(iso.includes('T') ? iso : iso.replace(' ', 'T') + 'Z');
+    return isNaN(dt) ? '' : dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
+  document.getElementById('dep-time').textContent = fmtSchedule(al.dep_time_utc || al.dep_estimated_utc);
+  document.getElementById('arr-time').textContent = fmtSchedule(al.arr_time_utc || al.arr_estimated_utc);
 
   const pct = calc.progress_percent;
   const marker = document.getElementById('route-marker');
@@ -334,7 +346,19 @@ function renderRoute(d) {
   document.getElementById('dep-dist').textContent = calc.distance_from_departure_nm != null ? `${calc.distance_from_departure_nm} NM` : '';
   document.getElementById('arr-dist').textContent = calc.remaining_nm != null ? `${calc.remaining_nm} NM remaining` : '';
 
-  const ac = d.data?.airplanes_live?.aircraft;
+  // Flight-plan stat strip
+  const gs = ac?.gs, alt = ac?.alt_baro;
+  const stats = [
+    ['TRAVELED', calc.distance_from_departure_nm != null ? `${calc.distance_from_departure_nm} NM` : '—'],
+    ['REMAINING', calc.remaining_nm != null ? `${calc.remaining_nm} NM` : '—'],
+    ['ROUTE', calc.total_route_nm != null ? `${calc.total_route_nm} NM` : '—'],
+    ['PROGRESS', pct != null ? `${pct}%` : '—'],
+    ['GS', gs != null ? `${Math.round(gs)} kt` : '—'],
+    ['ALT', alt === 'ground' ? 'GND' : alt != null ? `${Math.round(alt).toLocaleString()} ft` : '—'],
+  ];
+  document.getElementById('fp-stats').innerHTML = stats.map(([k, v]) =>
+    `<div class="border border-slate-800 rounded px-2 py-1 bg-[#0a0e13]"><div class="text-[8px] tracking-widest text-slate-500">${k}</div><div class="num text-[11px] text-slate-200">${esc(String(v))}</div></div>`).join('');
+
   const pos = document.getElementById('ac-position');
   if (ac && ac.lat != null) {
     pos.innerHTML = `Aircraft: <span class="num">${ac.lat.toFixed(4)}°, ${ac.lon.toFixed(4)}°</span> · Phase: <span class="t-cyan">${esc(calc.flight_phase || 'Unknown')}</span>${calc.position_stale ? ' · <span class="t-amber">stale</span>' : ''}`;

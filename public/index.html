@@ -90,31 +90,39 @@
     <div id="eta-detail" class="panel p-3 text-xs hidden"></div>
     <div id="alerts-panel" class="panel p-3 hidden"></div>
 
-    <!-- Route progress -->
+    <!-- Flight plan -->
     <div class="panel p-3">
-      <div class="flex items-center justify-between mb-2">
-        <div class="text-[10px] tracking-widest text-slate-500">ROUTE PROGRESS</div>
-        <div id="route-phase" class="text-xs text-cyan-400"></div>
+      <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <div class="text-[10px] tracking-widest text-slate-500">FLIGHT PLAN</div>
+          <div id="fp-flight" class="text-xs font-bold text-cyan-300"></div>
+        </div>
+        <div id="route-phase" class="text-xs"></div>
       </div>
       <div class="flex items-center gap-2 text-sm">
-        <div class="text-center">
-          <div id="dep-code" class="font-bold text-emerald-400">—</div>
-          <div id="dep-name" class="text-[10px] text-slate-500 max-w-[90px] truncate">—</div>
+        <div class="text-center min-w-[70px]">
+          <div id="dep-code" class="font-bold text-emerald-400 text-base">—</div>
+          <div id="dep-name" class="text-[10px] text-slate-500">—</div>
+          <div id="dep-time" class="text-[10px] text-slate-500 num"></div>
         </div>
-        <div class="flex-1">
-          <div class="h-2 bg-slate-800 rounded-full overflow-hidden relative">
-            <div id="route-bar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-700" style="width:0%"></div>
-            <div id="route-marker" class="absolute top-[-3px] text-cyan-300 text-xs" style="left:0%">✈</div>
+        <div class="flex-1 min-w-[120px]">
+          <div class="h-2.5 bg-slate-800 rounded-full overflow-hidden relative border border-slate-700">
+            <div id="route-bar" class="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-cyan-300 transition-all duration-700" style="width:0%"></div>
           </div>
-          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+          <div class="relative h-4">
+            <div id="route-marker" class="absolute top-0 text-cyan-300 text-sm transition-all duration-700" style="left:0%;transform:translateX(-50%)" title="Aircraft">✈</div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500">
             <span id="dep-dist"></span><span id="route-pct"></span><span id="arr-dist"></span>
           </div>
         </div>
-        <div class="text-center">
-          <div id="arr-code" class="font-bold text-emerald-400">—</div>
-          <div id="arr-name" class="text-[10px] text-slate-500 max-w-[90px] truncate">—</div>
+        <div class="text-center min-w-[70px]">
+          <div id="arr-code" class="font-bold text-emerald-400 text-base">—</div>
+          <div id="arr-name" class="text-[10px] text-slate-500">—</div>
+          <div id="arr-time" class="text-[10px] text-slate-500 num"></div>
         </div>
       </div>
+      <div id="fp-stats" class="mt-2 grid grid-cols-2 md:grid-cols-6 gap-1.5 text-[11px]"></div>
       <div id="ac-position" class="mt-2 text-[11px] text-slate-400"></div>
     </div>
 
